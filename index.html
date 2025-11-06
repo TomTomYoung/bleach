@@ -1,0 +1,502 @@
+%%html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>BLEACH 詠唱生成器 — 詠唱専用UI</title>
+<style>
+  :root{--bg:#0f1115;--fg:#e6e6e6;--muted:#9aa0a6;--card:#151a22;--border:#2a2f3a;--acc:#7aa2f7;--good:#34d399;--warn:#f6bd60}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:14px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans JP",sans-serif}
+  h1{font-size:18px;margin:14px 12px}
+  .wrap{display:grid;gap:12px;padding:12px}
+  .grid{display:grid;gap:10px}
+  @media(min-width:960px){ .grid{grid-template-columns:380px 1fr} }
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px}
+  .sub{font-size:12px;color:var(--muted)}
+  textarea, input, select{background:#0b0e14;color:var(--fg);border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  textarea{width:100%;min-height:160px;padding:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .col{display:flex;flex-direction:column;gap:6px}
+  .kvs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btn{background:var(--acc);color:#0b0e14;border:0;border-radius:10px;padding:8px 12px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--border)}
+  .btn.warn{background:var(--warn);color:#0b0e14}
+  .btn.good{background:var(--good);color:#0b0e14}
+  .out{white-space:pre-wrap;background:#0b0e14;border:1px dashed var(--border);border-radius:10px;padding:10px;min-height:80px}
+  .log{white-space:pre-wrap;background:#0b0e14;border:1px solid var(--border);border-radius:10px;padding:10px;min-height:140px;max-height:320px;overflow:auto}
+  label{font-size:12px;color:var(--muted)}
+  input[type="number"], input[type="text"]{padding:6px 8px}
+  select{padding:6px 8px}
+  .pill{display:inline-block;padding:2px 8px;border:1px solid var(--border);border-radius:999px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<h1>BLEACH 詠唱生成器 — 詠唱専用UI</h1>
+
+<div class="wrap grid">
+
+  <!-- 左：設定 -->
+  <div class="card col">
+
+    <div class="col">
+      <strong>出力オプション</strong>
+      <div class="kvs">
+        <div class="col">
+          <label for="kido">系統</label>
+          <select id="kido" multiple size="3">
+            <option value="破道" selected>破道</option>
+            <option value="縛道" selected>縛道</option>
+            <option value="回道">回道</option>
+          </select>
+        </div>
+        <div class="col">
+          <label>番号範囲（漢数字）</label>
+          <div class="row">
+            <input id="numMin" type="number" min="1" max="99" value="1" style="width:84px">
+            <span class="pill">〜</span>
+            <input id="numMax" type="number" min="1" max="99" value="99" style="width:84px">
+          </div>
+        </div>
+      </div>
+
+      <div class="kvs">
+        <div class="col">
+          <label for="chantMode">詠唱モード</label>
+          <select id="chantMode">
+            <option value="full" selected>フル詠唱</option>
+            <option value="short">簡略詠唱</option>
+            <option value="none">詠唱破棄</option>
+          </select>
+        </div>
+        <div class="col">
+          <label for="exNum">感嘆（！）</label>
+          <select id="exNum">
+            <option value="1">！</option>
+            <option value="2" selected>！！</option>
+            <option value="3">！！！</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="kvs">
+        <div class="col">
+          <label for="optP">省略句確率（%）</label>
+          <input id="optP" type="number" min="0" max="100" value="50">
+        </div>
+        <div class="col">
+          <label for="seed">シード（固定乱数）</label>
+          <input id="seed" type="text" placeholder="空なら毎回ランダム" />
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <strong>スロット辞書（JSON編集可）</strong>
+      <textarea id="dictArea" spellcheck="false">{
+  "Invoke": [
+    "君臨者よ","万象の理よ","黒衣の法廷よ","虚空の主よ","天輪よ","地脈よ","霊王の針よ","無名の焔よ","冷き月よ","凍土の鐘よ","眠らぬ海よ",
+    "無窮の天蓋よ","遡行する時砂よ","無患の霜よ","星図を汚す墨よ","夜想の礫よ","寂滅の梯よ","彼岸の潮よ","暁の縫い目よ","審判の羽音よ","零時の舌よ",
+    "風穴の断章よ","忘却の廊下よ","未明の棺材よ","燐寸の残光よ","黙示の鱗よ",
+    "幽玄の帳よ","斜陽の段差よ","空白の鈴よ","深更の綻びよ","白夜の縫合よ","無窓の方舟よ","逆数の海よ","約束の灰よ","天秤の針先よ","閾の門番よ",
+    "異邦の礎よ","方位なき羅針よ","終幕の幕柱よ","未踏の雪明かりよ","黒檀の梢よ","翼なき梯子よ","古井の気息よ","冷血の星脈よ","朧夜の外套よ","真昼の影法師よ",
+    "乾き切った潮汐よ","沈黙の回廊よ","硝子の骨董よ","有明の裂け目よ","無音の鳥籠よ",
+    "極北の羊皮紙よ","反照の湖面よ","白磁の脈拍よ","煤けた天球よ","数え歌の余白よ","黒曜の礁よ","夢喰いの箱よ","残響の土間よ","天刑の梯よ","冬脈の灯よ",
+    "霜解けの継ぎ目よ","無冠の王座よ","凍てた鯨骨よ","深淵の欄干よ","砂時計の裏庭よ","無明の梯子よ","暁闇の足音よ","空蝉の天幕よ","月蝕の畔よ","幽谷の注連よ",
+    "永劫の綴じ目よ","沈黙の葦舟よ","零距離の朝靄よ","忘川の畔よ","薄明の戸口よ"
+  ],
+  "Epithet": [
+    "血肉の仮面","羽ばたく双翼","うつろなる影","砕けた理","錆びた歯車","無音の鐘","逆しまの影","盲目の星数え","沈黙の渦","落ちる梢","燃え残りの雪",
+    "反響する骨笛","夜更の襞","斜陽の縫い目","錆色の花弁","断章の鎖","冷徹の秤","黒曜の梯","白磁の息","無明の梳き櫛",
+    "砂糖菓子の棺","藍鉄の爪","雨痕の書板","寂光の綻び","深潭の対岸",
+    "遠雷の爪音","氷砂糖の刃","灰羽の帳","空洞の脊柱","硝煙の薄衣","翳の額冠","赭の切子","群青のひだ","星屑の螺鈿","白墨の版木",
+    "墨流しの傷跡","鼓動の梯子","喪服の遊糸","無弦の竪琴","喉笛の印章","破目の碇","透過する骨壺","空隙の口紅","翡翠の喉輪","薄氷の舌",
+    "鉄錆の花環","深雪の脚絆","歪曲の鏡面","頸木の詩篇","黒砂の指環",
+    "月白の包帯","影写の雫","虚飾の棘座","飴色の嘆息","琥珀の気泡","黒曜の花脈","白磁の骨牌","濡羽の書架","藍渦の王冠","銀灰の綴り",
+    "煤色の呼吸","雁皮の封蝋","乳白の軛","無窓の瞼","黒檀の吐息"
+  ],
+  "Nature": [
+    "黒炎","紅蓮","蒼雷","白光","冥霧","砂嵐","氷槍","燐光","石英の雨","灰雪","黒風","焔砂","雷砂",
+    "玻璃の霜","翡翠の焔","硝子雨","墨染の稲妻","月白","群青の霧","瑠璃の潮","鴉影","白檀の煙","赭土の焔",
+    "鉛の露","琥珀光","星屑の霰",
+    "黒曜の霧雨","銀灰の竜胆","白磁の稲光","藍墨の驟雨","伽藍の雷鳴","花崗の粉雪","鳶色の烈風","乳白の霞柱","煤の星雨","翳色の氷雨",
+    "墨晶の閃光","群青の微睡","空蝉の陽炎","瑪瑙の砂鐘","月影の白焔","石墨の微塵","玻璃の稜線","霜夜の息","宵闇の燭","薄氷の吐息",
+    "雲母の静電","蒼玉の火花","白妙の焔糸","金糸の稲穂","鈍色の雪片",
+    "藁灰の火照り","煤竹の吹雪","秋水の刃気","薄墨の霧笛","風花の逆巻","白梅の焔粉","香木の煙脈","月虹の閃","凍星の針雨","黒蜜の焦げ",
+    "錫色の雷流","白群の潮煙","亜麻色の嵐","瑩光の潮汐","黒檀の火脈"
+  ],
+  "Imagery": [
+    "門を叩く骨の鳥","地平を裂く蛇","鎖を舐める潮","砂に埋もれた鐘","焦土を渡る狐","月を背負う狼","無窓の塔","廻る棺","干上がる川の鱗","落星の庭",
+    "逆さに燃える雪","机上で泣く羅針","息を忘れた風車","頁を啜る火","眠らない砂丘","舌を持つ影","冷たい拍動の井戸",
+    "水底で瞬く灯","斜塔の影絵","梯子のない空井戸","百目の夜鴉","針雨の回廊","硝子の肋骨","潮騒を孕む棺",
+    "錆びる月食の輪","廃駅で咲く火花","封蝋を噛む風","紙片になる稲妻","砂漠に吊るされた舟","無影の日時計","籠目に眠る狼煙","黒板に刻む潮汐","星図を攫う鴎","縫合された地平",
+    "反転する波打ち際","冷笑する梯子雲","鼓膜に降る砂","白骨の旗標","無口な灯台",
+    "藁の髑髏に灯る蜜","氷床に囁く焔","海鳴りを飲む砦","背骨で数える祈り","鏡面を渡る鹿","空に落ちる井桁","舌で閉じる扉","呼吸する廃書","月の骨格標本","雨樋に棲む稲妻",
+    "指先で回る棺蓋","漂砂の数列","深海で笑う灯",
+    "靴底の星砂","煤の翼を干す梯","光背のない聖像","凍る喉笛の渓","鹹い夢の蔵","剥落する天蓋","針孔の夜帷","灰皿の星座","影法の秤","廻天の碑"
+  ],
+  "Duality": [
+    "光と影","生と死","秩序と混沌","始まりと終わり","呼気と心拍","誓いと破り","静と動","乾と湿",
+    "記憶と忘却","縫合と裂傷","昏と明","祈りと笑い","直進と背反","赦しと糾弾",
+    "寒と温","伸と縮","真と虚","清と濁","沈と浮","昼と夜","高と低","表と裏","遠と近","強と弱",
+    "新と旧","開と閉",
+    "起と伏","速と遅","甘と辛","剛と柔","雅と俗","硬と脆","深と浅","粗と密","白と黒","有と無",
+    "無垢と穢","祝と呪",
+    "静謐と騒擾","慈雨と霹靂","黎明と薄暮","束縛と離脱","誓約と背徳","純白と漆黒","乾坤と倒錯","寂寞と喧騒","端整と歪曲","清廉と妖艶",
+    "孤独と合唱","沈黙と宣告"
+  ],
+  "Body": [
+    "指を絡め","歯を噛み","足裏で大地を測り","眼を閉じ","掌を突き出し","印を結び","舌を噛み","肩を落とし","踵を鳴らし","息を止め",
+    "項を垂れ","喉奥で数え","片眉を伏せ","爪で数を刻み","胸骨に拍を置き","影と指を重ね","吐息で灯を消し","踵で拍を刻み","口蓋に名を貼り","耳朶で風を聴け",
+    "顎を引き","丹田を締め","鎖骨で風を受け","手首で数を切り","踝を結び","うなじを冷やし","瞼に影を置き","掌に骨を描き","舌先で数える","肩甲を寄せ",
+    "爪先で拍を跳ね","背筋を弦とし","耳孔を閉じ","頬骨で灯を撫で","こめかみで時を撃ち",
+    "踵で門を叩き","膝裏で風を挟み","鳩尾に拍を沈め","肋で名を受け止め","指紋で封を裂き","歯茎で誓いを刻み","舌根で光を押し戻し","喉仏を降ろし","掌で影を練り",
+    "踵で数を返し","胸郭で海を抱き","瞳孔で雷を数え","頸で夜を受ける","眉間に針を立てる"
+  ],
+  "Command破道": [
+    "穿て","砕け","焼き尽くせ","貫け","弾け飛べ","散れ","爆ぜろ","裂けよ","崩れ落ちよ",
+    "喰らえ","焦がせ","塗り潰せ","落星と化せ","硬質に割れ","軸を外せ","数を失え","形を忘れろ",
+    "曝け出せ","喧騒せよ","白化せよ","焦土と成れ","灰に眠れ","骨を晒せ","音を殺せ","脈を断て","空へ跳ねろ","門を破れ",
+    "牙を鳴らせ","棘を立てよ","頁を灼け","影を裂け","呼気を喰え",
+    "鎖を断て","塔を穿て","海を煮立てよ","星図を焦がせ","鏡面を砕け","閾を踏み越えよ","旗を燃やせ","弦を切れ","鼓を鳴らせ","拍を爆ぜよ",
+    "氷床を割れ","空を抉れ","罪を炙れ","名を焼け","形象を剥げ"
+  ],
+  "Command縛道": [
+    "縛り上げよ","封じよ","絡めよ","伏せよ","沈め","刻み込め","繋ぎ留めよ","鎮まれ",
+    "環を閉じよ","数珠となれ","梯を外せ","名を縫い止めよ","筋を括れ","拍を止めよ","梱に籠れ",
+    "碑に貼り付けよ","影を括れ","潮を編め","門に封蝋せよ","舌を縫い","骨を結べ","息を束ねよ","眼差しを縫合せよ","鼓動を括れ","足跡を封ぜよ",
+    "白光を折り畳め","声帯を縫え","欠片を拾い縫え","梯子を畳め","回廊を閉塞せよ",
+    "環を重ねよ","指輪に括れ","鎖骨に結び目を","名札を釘打て","影踏みを禁じよ","境界を焼き印せ","霧を束ねよ","紋を据えよ","頁を閉じよ","呼気を黙らせよ",
+    "門扉を結界せよ","斑を封し","灯を沈め","嘘を縫い止め","形を括れ"
+  ],
+  "Command回道": [
+    "癒えよ","巡れ","満ちよ","澄め","鎮め","戻れ",
+    "芽吹け","灯れ","息を繋げ","骨を温めよ","翳りを洗え","拍を戻せ",
+    "血を和らげよ","名を整えよ","輪郭を撫でよ","音を薄めよ","闇を解け","凍傷を外せ","筋を弛めよ","罅を埋めよ","霜を解かせ","涙を干せ",
+    "潮を戻せ","舌を潤せ","瞼を温めよ","影に蜜を","鼓動を揃えよ",
+    "息を整えよ","灯を和ませよ","夜を薄めよ","痛みを溶かせ","骨鳴りを鎮めよ","指先を解かせ","忘れをほどけ","黙祷を解け","波紋を平らげよ","傷名をほどけ",
+    "花弁を閉じよ","寒気を払え","霜柱を溶かせ","潮騒を静めよ","歪みを撫で戻せ"
+  ],
+  "NameHeadA": [
+    "赤","蒼","黒","白","紫","灰","碧","金","銀","朱","琥珀","藍","群青","翡",
+    "朧","宵","暁","宙","玄","赫","翠","墨","瑠","瑛","翳","煌","霞","皓","冴","漆",
+    "瑪瑙","玻璃","琥珀","胡粉","赭","赭土","象牙","翡翠","藤","浅葱","鈍","金砂","銀砂","焦茶","煤竹",
+    "牡丹","撫子","鴇","生成","胡桃","柘榴","檜皮","白群","空","露草","薄花","紺碧","臙脂","覇","冠",
+    "霜夜","薄荷","鴉","常磐","檸檬","桔梗","薄墨","紅蓮","白妙","青藍","深海","夜光","月白","黄昏","暁闇"
+  ],
+  "NameHeadB": [
+    "火","雷","氷","影","光","牙","刃","狼","龍","棘","鎖","棺","星","閃","霧","砂","柱","壁","環",
+    "紋","梯","矢文","紗","梭","軸","肺","鼓","翅","燭","檻","礫","綾","潮","脈","墨",
+    "環状","稲妻","焔糸","黒片","白骨","鋸歯","狼煙","雫","霜針","霧縫","星環","月輪","牙印","鱗","梢","刃環",
+    "門牙","角灯","灯背","骨牌","祝詞","徽章","棘環","蛇腹","箍","綴","幾何","螺旋","氷柱","砂礫","縄","綬",
+    "灯塔","弧光","環礁","砂紋","影法","火輪","雷管","氷脈","狼牙","龍脈","星梭","潮路","霧笛","翼","鉤","楔"
+  ],
+  "NameTail": [
+    "砲","槍","矢","牙","鎖","檻","柱","嵐","壁","陣","棺","弧","環","閃","鞭","牢","門","紋",
+    "梟","梯","経","譜","結","印","式","輪","綾","篭","印章","封","走査","唱","碑","帯","結界",
+    "綴","歌","灯","梭","律","祭","札","針","簪","標","装","稿","装束","儀","印可","戒","紐","策",
+    "弦","斬","裂","裂帛","綱","禁","楔","矩","巻","奏","布告","篆","封鍵","転写","標本","札束","稜","翼",
+    "楼","楼門","廻","廻廊","網","蜂巣","星舟","牙城","牙門","楼閣","環陣","双環","縫","緘","蓋","抄","巡","纏"
+  ]
+}
+</textarea>
+      <div class="row">
+        <button class="btn ghost" id="loadDict">辞書を読み込む</button>
+        <button class="btn ghost" id="exportDict">辞書JSONをDL</button>
+        <span id="dictStat" class="sub">未読込</span>
+      </div>
+    </div>
+
+    <div class="col">
+      <strong>テンプレ（1行＝1規則）</strong>
+      <textarea id="tmplArea" spellcheck="false">
+${Invoke}、${Epithet}、${Nature}、${Imagery}、${Duality?}、${Body?}${Command}${Ex}${Sep}${KidoType}の${NumKJ}・${SkillName}
+${Nature}よ、${Epithet}を従え、${Body?}${Command}${Ex}${Sep}${KidoType}の${NumKJ}・${SkillName}
+${Imagery}、${Duality?}よ、応えよ、${Body?}${Command}${Ex}${Sep}${KidoType}の${NumKJ}・${SkillName}
+${Invoke}、${Nature}、[影を裂け|潮を退け|風を断て|星を伏せよ]、${Body?}${Command}${Ex}${Sep}${KidoType}の${NumKJ}・${SkillName}
+[詠唱破棄：|詠唱簡略：]${Command}${Ex}${Sep}${KidoType}の${NumKJ}・${SkillName}
+</textarea>
+      <div class="row">
+        <button class="btn ghost" id="loadTmpl">テンプレを読み込む</button>
+        <button class="btn ghost" id="exportTmpl">テンプレTXTをDL</button>
+        <span id="tmplStat" class="sub">未読込</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 右：生成／出力 -->
+  <div class="card col">
+    <div class="row">
+      <button class="btn" id="gen1">詠唱を1つ生成</button>
+      <button class="btn" id="gen10">×10</button>
+      <button class="btn good" id="copy">最新をコピー</button>
+      <button class="btn ghost" id="clear">履歴クリア</button>
+      <span id="genStat" class="sub">0 件</span>
+    </div>
+    <div class="out" id="latest">未生成</div>
+    <div class="col" style="margin-top:10px">
+      <strong>履歴</strong>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const $ = (id)=>document.getElementById(id);
+
+  // ========== PRNG（シード固定対応） ==========
+  function xmur3(str){ let h=1779033703^str.length; for(let i=0;i<str.length;i++){ h=Math.imul(h^str.charCodeAt(i),3432918353); h=h<<13|h>>>19; } return function(){ h=Math.imul(h^ (h>>>16),2246822507); h=Math.imul(h^ (h>>>13),3266489909); return (h^ (h>>>16))>>>0; }; }
+  function mulberry32(a){ return function(){ let t=a+=0x6D2B79F5; t=Math.imul(t^t>>>15, t|1); t^=t+Math.imul(t^t>>>7, t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+  function makeRand(seedStr){ if(!seedStr) return Math.random; const seed = xmur3(seedStr)(); return mulberry32(seed); }
+
+  // ========== AST テンプレートエンジン ==========
+  function compile(template) {
+    let i=0, s=template;
+    const peek=(n=0)=>s[i+n], next=()=>s[i++], eof=()=>i>=s.length;
+
+    function parseText(untilChars){
+      const out=[], buf=[];
+      while(!eof()){
+        const c=peek();
+        if (c==="\\"){ next(); const n=next(); if (["[","]","|","$","\\"].includes(n)) buf.push(n); else { buf.push("\\",n); } continue; }
+        if (c==="$" && s.slice(i,i+2)==="${") break;
+        if (!untilChars && c==="[") break;
+        if (untilChars && untilChars.includes(c)) break;
+        buf.push(next());
+      }
+      if (buf.length) out.push({type:"text",value:buf.join("")});
+      return out;
+    }
+    function parseVar(){
+      i+=2; let name="", optional=false;
+      while(!eof()){ const c=next(); if (c==="}") break; name+=c; }
+      if (name.endsWith("?")){ optional=true; name=name.slice(0,-1); }
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return {type:"text",value:""};
+      return {type:"var",name,optional};
+    }
+    function parseChoice(){
+      next();
+      const options=[]; let current=[];
+      while(!eof()){
+        current.push(...parseMixed(["]", "|"]));
+        const c=next();
+        if (c==="|"){ options.push(current); current=[]; continue; }
+        if (c==="]"){ options.push(current); break; }
+      }
+      const joined = options.flat().map(n=>n.value||"").join("");
+      if (/^(詠唱破棄|詠唱簡略)：/.test(joined)) return {type:"meta",options};
+      return {type:"choice",options};
+    }
+    function parseMixed(untilChars){
+      const out=[];
+      while(!eof()){
+        const c=peek();
+        if (untilChars && untilChars.includes(c)) break;
+        if (c==="["){ out.push(parseChoice()); continue; }
+        if (c==="$" && s.slice(i,i+2)==="${"){ out.push(parseVar()); continue; }
+        out.push(...parseText(untilChars));
+        if (untilChars && untilChars.includes(peek())) break;
+      }
+      return out;
+    }
+    return parseMixed(null);
+  }
+
+  function render(ast, dict, policy){
+    const r = policy.rand || Math.random;
+    const optP = policy.optP ?? 0.5;
+    const pick = (arr)=>arr[Math.floor(r()*arr.length)];
+
+    function walk(nodes){
+      let out="";
+      for (const n of nodes){
+        if (n.type==="text"){ out+=n.value; }
+        else if (n.type==="var"){
+          if (n.optional && r()<optP) continue;
+          const vals = dict[n.name];
+          if (Array.isArray(vals) && vals.length) out+=pick(vals);
+          else if (typeof vals === "string") out += vals;
+        }
+        else if (n.type==="choice"){
+          if (!n.options.length) continue;
+          out += walk(pick(n.options));
+        }
+        else if (n.type==="meta"){
+          if (n.options && n.options.length){ walk(pick(n.options)); }
+        }
+      }
+      return out;
+    }
+
+    return walk(ast)
+      .replace(/\s+/g,"")
+      .replace(/、{2,}/g,"、")
+      .replace(/！{2,}/g,"！！");
+  }
+
+  // ========== ユーティリティ ==========
+  function toKansuji(n){
+    const K={0:"零",1:"一",2:"二",3:"三",4:"四",5:"五",6:"六",7:"七",8:"八",9:"九",10:"十"};
+    if (n<=10) return K[n];
+    if (n<20) return "十"+K[n-10];
+    const d=Math.floor(n/10), r=n%10;
+    return (d===1?"十":K[d]+"十") + (r?K[r]:"");
+  }
+  function buildNumKJ(min=1,max=99){ const a=[]; for(let i=min;i<=max;i++) a.push(toKansuji(i)); return a; }
+  function buildSkillNames(dict, limit=600){
+    const A=dict.NameHeadA||[], B=dict.NameHeadB||[], T=dict.NameTail||[];
+    const out=[];
+    for (let i=0;i<A.length;i++){
+      for (let j=0;j<B.length;j++){
+        for (let k=0;k<T.length;k++){
+          out.push(A[i]+B[j]+T[k]);
+          if (out.length>=limit) return out;
+        }
+      }
+    }
+    return out.length?out:["赤火砲","蒼雷槍","黒棺","白光壁"];
+  }
+
+  // ========== 状態 ==========
+  let DICT={}, TMPL_RAW=[], TMPL_AST=[];
+  let genCount=0;
+
+  function setLatest(t){ $("latest").textContent = t || "（空）"; }
+  function pushLog(t){ const el=$("log"); el.textContent += t + "\n"; el.scrollTop = el.scrollHeight; }
+  function downloadBlob(content,name,type){
+    const blob=new Blob([content],{type}); const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob); a.download=name; a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  // ========== ロード／準備 ==========
+  function loadDict(){
+    try{
+      const obj = JSON.parse($("dictArea").value);
+      if (typeof obj!=="object" || Array.isArray(obj)) throw new Error("オブジェクトではありません");
+
+      const min=Math.max(1, Math.min(99, +$("numMin").value||1));
+      const max=Math.max(min, Math.min(99, +$("numMax").value||99));
+      obj.NumKJ = buildNumKJ(min,max);
+
+      const names = buildSkillNames(obj, 1000);
+      obj.SkillName = names;
+
+      obj.Sep = " ";
+      obj.Ex = "!";
+
+      DICT = obj;
+      $("dictStat").textContent = "辞書OK（キー:"+Object.keys(DICT).length+"）";
+      pushLog("✔ 辞書を読み込みました（NumKJ/SkillName 自動生成）");
+    }catch(e){ alert("辞書JSONエラー: "+e.message); }
+  }
+
+  function loadTmpl(){
+    TMPL_RAW = $("tmplArea").value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    TMPL_AST = TMPL_RAW.map(compile);
+    $("tmplStat").textContent = "テンプレOK（"+TMPL_AST.length+"）";
+    pushLog("✔ テンプレを読み込み・コンパイルしました");
+  }
+
+  // ========== 生成 ==========
+  function getSelectedKido(){
+    return Array.from($("kido").selectedOptions).map(o=>o.value);
+  }
+  function buildContext(){
+    const exCount = +$("exNum").value;
+    DICT.Ex = "！".repeat(exCount);
+
+    const ks = getSelectedKido();
+    const type = ks.length? ks[Math.floor(Math.random()*ks.length)] : "破道";
+    DICT.KidoType = type;
+
+    const cmdKey = "Command"+type;
+    const fallback = DICT["Command破道"]||[];
+    DICT.Command = (DICT[cmdKey] && DICT[cmdKey].length)? DICT[cmdKey] : fallback;
+
+    const mode = $("chantMode").value;
+    DICT.ChantMode = mode;
+
+    DICT.Sep = " ";
+
+    return {type,mode};
+  }
+
+  function renderWithPolicy(ast){
+    const seedStr = $("seed").value.trim();
+    const rand = makeRand(seedStr || Math.random().toString(36).slice(2));
+    const optP = Math.max(0, Math.min(1, (+$("optP").value||50)/100));
+
+    let candidates = TMPL_AST.slice();
+    if ($("chantMode").value==="short" && TMPL_AST.length>1){
+      candidates = TMPL_AST.filter((_,i)=> i===1 || i===2 || i===4);
+      if (!candidates.length) candidates = TMPL_AST;
+    }
+    if ($("chantMode").value==="none" && TMPL_AST.length>0){
+      candidates = TMPL_AST.filter((_,i)=> i===4);
+      if (!candidates.length) candidates = TMPL_AST;
+    }
+    const astPick = candidates[Math.floor(rand()*candidates.length)];
+
+    return render(astPick, DICT, {rand, optP});
+  }
+
+  function postProcess(str){
+    return str
+      .replace(/、+/g,"、")
+      .replace(/\s+、/g,"、")
+      .replace(/、\s+/g,"、")
+      .replace(/\s+！/g,"！");
+  }
+
+  let genCountState=0;
+  function generateOne(){
+    if (!TMPL_AST.length){ alert("テンプレ未読込"); return; }
+    if (!DICT || Object.keys(DICT).length===0){ alert("辞書未読込"); return; }
+
+    buildContext();
+    const out = postProcess(renderWithPolicy(TMPL_AST));
+    genCountState++;
+    $("genStat").textContent = genCountState + " 件";
+    setLatest(out);
+    pushLog("▶ " + out);
+  }
+
+  function generateMany(n){
+    for(let i=0;i<n;i++) generateOne();
+  }
+
+  function copyLatest(){
+    const text=$("latest").textContent||"";
+    navigator.clipboard.writeText(text).then(()=>pushLog("📋 最新文をコピーしました"));
+  }
+
+  function clearLog(){
+    $("log").textContent="";
+    genCountState=0;
+    $("genStat").textContent="0 件";
+    setLatest("未生成");
+  }
+
+  function exportDict(){ downloadBlob(JSON.stringify(DICT,null,2),"bleach_slots_dict.json","application/json"); }
+  function exportTmpl(){ downloadBlob(TMPL_RAW.join("\n"),"bleach_templates.txt","text/plain"); }
+
+  // ========== イベント ==========
+  $("loadDict").onclick = loadDict;
+  $("loadTmpl").onclick = loadTmpl;
+  $("exportDict").onclick = exportDict;
+  $("exportTmpl").onclick = exportTmpl;
+  $("gen1").onclick = generateOne;
+  $("gen10").onclick = ()=>generateMany(10);
+  $("copy").onclick = copyLatest;
+  $("clear").onclick = clearLog;
+
+  // 初期化
+  loadDict();
+  loadTmpl();
+})();
+</script>
+</body>
+</html>
